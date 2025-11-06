@@ -1,0 +1,92 @@
+[
+    {
+        "id": "e0e37b42c6791e84",
+        "type": "websocket-listener",
+        "path": "/wokwi-serial",
+        "wholemsg": "false"
+    },
+    {
+        "id": "22496fa4762c2f42",
+        "type": "websocket in",
+        "z": "808f9720.6554b",
+        "name": "Wokwi Serial Port",
+        "server": "e0e37b42c6791e84",
+        "wstype": "listen",
+        "active": "true",
+        "x": 130,
+        "y": 140,
+        "wires": [
+            [
+                "0f4f9d15024d9c7d"
+            ]
+        ]
+    },
+    {
+        "id": "0f4f9d15024d9c7d",
+        "type": "json",
+        "z": "808f9720.6554b",
+        "name": "Parse JSON",
+        "property": "payload",
+        "action": "always",
+        "pretty": false,
+        "x": 350,
+        "y": 140,
+        "wires": [
+            [
+                "83a6f194.b6e828"
+            ]
+        ]
+    },
+    {
+        "id": "83a6f194.b6e828",
+        "type": "function",
+        "z": "808f9720.6554b",
+        "name": "Add Inferences",
+        "func": "// Define thresholds for inference\nconst TEMP_HIGH = 28; // Example threshold in C\nconst HUM_HIGH = 65;  // Example threshold in %\n\n// Get data from payload\nconst temp = msg.payload.temp;\nconst humidity = msg.payload.humidity;\nconst gas = msg.payload.gas;\n\n// --- Temperature Inference ---\nif (temp > TEMP_HIGH) {\n    msg.payload.temp_inference = \"The environment is **quite warm**.\";\n} else if (temp < 18) { // Example low temp\n    msg.payload.temp_inference = \"The environment is **cool**.\";\n} else {\n    msg.payload.temp_inference = \"Temperature is **comfortable**.\";\n}\n\n// --- Humidity Inference ---\nif (humidity > HUM_HIGH) {\n    msg.payload.humidity_inference = \"The air feels **very humid**.\";\n} else if (humidity < 30) { // Example low humidity\n    msg.payload.humidity_inference = \"The air is **dry**.\";\n} else {\n    msg.payload.humidity_inference = \"Humidity is **normal**.\";\n}\n\n// --- Combined Risk Inference ---\nif (msg.payload.gas_alert === \"DANGER\") {\n    msg.payload.overall_alert = \"🚨 **CRITICAL RISK: High gas levels detected!**\";\n} else if (temp > 30 && humidity > 70) {\n    msg.payload.overall_alert = \"⚠️ **Elevated Risk:** Conditions are very hot and humid.\";\n} else {\n    msg.payload.overall_alert = \"✅ **Normal Conditions.**\";\n}\n\n// Add timestamp for context\nmsg.payload.timestamp = new Date().toLocaleString();\n\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 560,
+        "y": 140,
+        "wires": [
+            [
+                "89a9f931d87f54c9"
+            ]
+        ]
+    },
+    {
+        "id": "89a9f931d87f54c9",
+        "type": "template",
+        "z": "808f9720.6554b",
+        "name": "Format Email",
+        "field": "payload",
+        "fieldType": "msg",
+        "format": "text",
+        "syntax": "mustache",
+        "template": "Subject: Wokwi Motion/Environmental Alert 🚨\n\nA motion event was detected at **{{payload.timestamp}}**.\n\n### Current Environmental Status\n{{payload.overall_alert}}\n\n--- \n\n### Detailed Readings\n\n**Temperature:** {{payload.temp}} °C\n*Inference:* {{payload.temp_inference}}\n\n**Humidity:** {{payload.humidity}} %\n*Inference:* {{payload.humidity_inference}}\n\n**Gas Level:** {{payload.gas}} (Alert: {{payload.gas_alert}})\n**Light Level:** {{payload.light}} (Alert: {{payload.light_alert}})\n",
+        "output": "str",
+        "x": 780,
+        "y": 140,
+        "wires": [
+            [
+                "a1789c677e387c3e"
+            ]
+        ]
+    },
+    {
+        "id": "a1789c677e387c3e",
+        "type": "e-mail",
+        "z": "808f9720.6554b",
+        "server": "smtp.gmail.com",
+        "port": "465",
+        "secure": true,
+        "tls": true,
+        "name": "your-email@example.com",
+        "dname": "Send Alert Email",
+        "wait": 10,
+        "x": 990,
+        "y": 140,
+        "wires": [],
+        "topic": "Wokwi Motion/Environmental Alert 🚨",
+        "from": "your-email@example.com"
+    }
+] 
